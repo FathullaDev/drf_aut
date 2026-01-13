@@ -37,7 +37,7 @@ class User(AbstractUser,BaseModel):
     phone_number = models.CharField(max_length=13, null=True, blank=True, unique=True)
     email=models.EmailField(unique=True,blank=True,null=True)
     photo = models.ImageField(upload_to='users_photo/', null=True, blank=True,
-                              validators=[FileExtensionValidator(allowed_extensions=['png', 'jpg', 'jpeg'])])
+                              validators=[FileExtensionValidator(allowed_extensions=['png', 'jpg', 'jpeg','heic','webp'])])
 
     def __str__(self):
         return self.username
@@ -52,13 +52,11 @@ class User(AbstractUser,BaseModel):
         return code
 
     def check_username(self):
-        temp_username=None
-        if not self.pk:
-            temp_username=f"username{str(uuid.uuid4()).split('-')[-1]}"
-            while User.objects.filter(username=temp_username).exists():
-                temp_username=f"{temp_username}{random.randint(0,9)}"
-            self.username=temp_username
-            return temp_username
+        while True:
+            temp_username = f"username{str(uuid.uuid4).split('-')[-1]}"
+            if not User.objects.filter(username=temp_username).exists():
+                self.username = temp_username
+                break
 
     def check_pass(self):
         if not self.pk:
@@ -78,12 +76,13 @@ class User(AbstractUser,BaseModel):
         refresh=RefreshToken.for_user(self)
         return {
             'access':str(refresh.access_token),
-            'refresh_token':refresh
+            'refresh_token':str(refresh)
         }
 
     def clean(self):
-        self.check_username()
-        self.check_pass()
+        if not self.pk:  # faqat yangi user yaratilganda
+            self.check_username()
+            self.check_pass()
         self.hashing_pass()
         self.check_email()
 
@@ -105,11 +104,11 @@ class UserConfirmation(BaseModel):
     )
     code=models.CharField(max_length=4)
     verify_type=models.CharField(max_length=29,choices=VERIFY_TYPE)
-    user=models.ForeignKey('users.User',on_delete=models.CASCADE,related_name='codes')
+    user=models.ForeignKey('users.User',on_delete=models.CASCADE,related_name='verify_codes')
     expiration_time=models.DateTimeField()
     confirmed=models.BooleanField(default=False)
-
-
+    # codes=UserConfirmation.objects.filter(user__id=user.id)
+    # user.verify_codes.all()
 
     def __str__(self):
         return str(self.user.__str__())
